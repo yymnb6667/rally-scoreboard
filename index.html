@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7fa">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Rally 计分">
+  <meta name="description" content="iPad 触控计分板。支持羽毛球、乒乓球、排球、篮球、足球和自定义比赛。">
+  <title>Rally · 球场计分板</title>
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="apple.png">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="stylesheet" href="app.css">
+  <script defer src="graphics.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="controls.js"></script>
+</head>
+<body>
+<main id="board">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 165 36" role="img" aria-label="Rally" class="logo">
+        <path fill="#245bff" d="M13 3H25L10 33H-2ZM29 3H41L26 33H14Z" />
+        <path transform="translate(47 4) skewX(-13)" fill="currentColor" fill-rule="evenodd" d="M0 0H15Q26 0 26 9.6Q26 16.3 19.6 18.6L25.5 28H15.8L11 20H8.4V28H0ZM8.4 6.7V13.8H13.4Q17.5 13.8 17.5 10.1Q17.5 6.7 13.4 6.7ZM26 28L36 0H47L57 28H48L46.6 23H36L34.4 28ZM38 16.8H44.8L41.4 6ZM58.5 0H67V21.1H79.5V28H58.5ZM81.5 0H90V21H102V28H81.5ZM92.5 0H102L107.2 10.5L113 0H122L111.5 17.7V28H103V17.7Z"/>
+      </svg>
+      <span class="divider"></span>
+      <button id="sport" data-act="sports" aria-label="切换运动项目"></button>
+    </div>
+    <div class="watch">
+      <button id="clock" data-act="clock" aria-label="调整比赛时间"><span data-icon="timer"></span><span id="time">00:00</span></button>
+      <button id="play" data-act="play" aria-label="开始计时"></button>
+    </div>
+    <nav aria-label="计分板工具">
+      <button data-act="sound" id="sound" aria-label="提示音"></button>
+      <button data-act="history" data-icon="history" aria-label="比赛记录" title="比赛记录"></button>
+      <button data-act="settings" data-icon="settings" aria-label="设置" title="设置"></button>
+      <span class="divider"></span>
+      <button data-act="fullscreen" id="fullscreen" aria-label="全屏" data-icon="expand" title="全屏"></button>
+    </nav>
+  </header>
+  <section class="court" aria-label="比分">
+    <article id="a" class="team blue"></article>
+    <article id="b" class="team red"></article>
+    <button class="swap" data-act="swap" data-icon="swap" aria-label="双方交换场地" title="交换场地"></button>
+  </section>
+  <footer>
+    <div class="actions">
+      <button id="undo" data-act="undo"><span data-icon="undo"></span>撤销</button>
+      <button id="reset" data-act="reset"><span data-icon="reset"></span>重置</button>
+    </div>
+    <button class="match" data-act="match" aria-label="局分与赛制"></button>
+    <button id="finish" data-act="finish"></button>
+  </footer>
+</main>
+<dialog id="sheet" aria-labelledby="title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+</body>
+</html>
