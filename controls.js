@@ -101,7 +101,6 @@ function askFinish(){
   show('结束本场比赛？',resultBox(R.result(m))+'<p class="hint">结束后将保存当前战绩，不能再修改本场比分。</p>'+confirmButtons('saveFinish','结束并保存'))
 }
 function advance(){
-  speaker.stop()
   const flip=$('#afterSet')?.checked??prefs.swap
   remember('period');undo[undo.length-1].snap.savedTime=R.elapsed(m)
   R.advance(m,flip);closeSheet();save();render()
@@ -154,15 +153,14 @@ function handle(el){
     case 'undo':closeSheet();revert();break
     case 'reset':show('重置本场比赛？','<p>本场的比分、局数和计时将清零。队名和比赛规则会保留，已保存的历史记录不受影响。</p>'+confirmButtons('clear','确认重置','danger'));break
     case 'clear':restart();break
-    case 'swap':speaker.stop();m.flip=!m.flip;save();render();break
+    case 'swap':m.flip=!m.flip;save();render();break
     case 'serve':remember('serve');R.setServer(m,1-R.server(m));save();render();break
     case 'play':if(m.since===null)R.play(m);else R.pause(m);save();clock();screenLock();break
     case 'clock':editClock();break
     case 'restoreClock':applyClock(true);break
     case 'setClock':applyClock(false);break
     case 'fullscreen':fullscreen();break
-    case 'sound':toggleSound();break
-    case 'preview':announce();break
+    case 'sound':prefs.sound=!prefs.sound;warmAudio();tone();render();save();toast(prefs.sound?'提示音已开启':'提示音已关闭');break
     case 'name':editName(i);break
     case 'saveName':saveName(i);break
     case 'settings':settings();break
@@ -198,14 +196,7 @@ sheet.addEventListener('input',e=>{
 })
 sheet.addEventListener('change',e=>{
   const el=e.target
-  if(el.id==='beep'||el.id==='voice'){
-    prefs.beep=$('#beep').checked
-    prefs.voice=$('#voice').checked
-    prefs.sound=prefs.beep||prefs.voice
-    $('#sheet [data-act="preview"]').disabled=!prefs.voice
-    if(!prefs.voice)speaker.stop()
-    if(el.id==='beep'&&prefs.beep){warmAudio();tone()}
-  }
+  if(el.id==='beep'){prefs.sound=el.checked;warmAudio();tone()}
   else if(el.id==='autoSwap')prefs.swap=el.checked
   else if(el.id==='wake'){prefs.awake=el.checked;screenLock()}
   else return
@@ -221,28 +212,11 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();warmAudio();point(+(m.flip!==(e.key==='ArrowRight')),1)}
   if(e.key==='z')revert()
 })
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)speaker.stop()
-  else {clock();screenLock()}
-})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){clock();screenLock()}})
 document.addEventListener('fullscreenchange',fullState)
 document.addEventListener('webkitfullscreenchange',fullState)
 setup();render();roundOver();screenLock()
 if(!storeOK)toast('浏览器存储不可用，请勿刷新')
 if('serviceWorker' in navigator && location.protocol!=='file:'){
-  const workers=navigator.serviceWorker
-  let controlled=!!workers.controller
-  workers.addEventListener('controllerchange',()=>{
-    if(controlled)toast('更新已下载，重开计分板即可使用')
-    controlled=true
-  })
-  workers.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-    let checked=Date.now()
-    document.addEventListener('visibilitychange',()=>{
-      if(!document.hidden&&navigator.onLine&&Date.now()-checked>300000){
-        checked=Date.now()
-        reg.update().catch(()=>{})
-      }
-    })
-  }).catch(()=>{})
+  navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }

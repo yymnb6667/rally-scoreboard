@@ -8,16 +8,12 @@ const pad=n=>String(n).padStart(2,'0')
 const time=t=>pad(Math.floor(t/60))+':'+pad(t%60)
 const sheet=$('#sheet')
 const key='rally-local-1'
-// A partial network load must not disable corrections or starting a new match.
-const speaker=typeof ScoreVoice==='undefined'
-  ? {prepare(){},stop(){},play(ctx,scores,failed){failed()}}
-  : ScoreVoice
-let m=R.fresh(), records=[], undo=[], prefs={sound:true,voice:true,beep:true,awake:false,swap:true}
+let m=R.fresh(), records=[], undo=[], prefs={sound:true,awake:false,swap:true}
 let tickId,toastId,lock=null,audio=null,storeOK=true,active='',temp=null
 try {
   const stored=JSON.parse(localStorage.getItem(key))
   if(stored && R.sports[stored.game.rule.sport]){
-    m=stored.game;records=stored.records;prefs={...prefs,...stored.prefs};undo=stored.undo
+    m=stored.game;records=stored.records;prefs=stored.prefs;undo=stored.undo
   }
 } catch {storeOK=false}
 function save() {
@@ -36,36 +32,16 @@ function warmAudio(){
   if(!prefs.sound) return
   try{
     if(!audio) audio=new (window.AudioContext||window.webkitAudioContext)()
-    if(audio.state==='suspended'||audio.state==='interrupted') audio.resume().catch(()=>{})
-    if(prefs.voice)speaker.prepare(audio)
+    if(audio.state==='suspended') audio.resume().catch(()=>{})
   }catch{}
 }
 function tone(hz=720,length=.085,offset=0){
-  if(!prefs.sound || !prefs.beep || !audio) return
+  if(!prefs.sound || !audio) return
   const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+offset
   osc.frequency.value=hz
   gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.12,t+.009)
   gain.gain.exponentialRampToValueAtTime(.001,t+length)
   osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+length+.01)
-}
-function announce(){
-  if(!prefs.sound||!prefs.voice)return
-  const scores=R.score(m)
-  speaker.play(audio,m.flip?scores.reverse():scores,()=>{
-    const msg=!audio&&!window.speechSynthesis?'语音暂不可用，请用 Safari 打开':'语音暂不可用，请联网重开计分板'
-    if(sheet.open && $('#voiceInfo'))$('#voiceInfo').textContent=msg
-    else toast(msg)
-  })
-}
-function toggleSound(){
-  prefs.sound=!prefs.sound
-  if(!prefs.sound)speaker.stop()
-  else {
-    if(!prefs.beep&&!prefs.voice)prefs.voice=prefs.beep=true
-    warmAudio();tone()
-  }
-  save();render()
-  toast(!prefs.sound?'已静音':prefs.voice?'语音报分已开启':'提示音已开启')
 }
 async function screenLock(){
   if(!prefs.awake || m.done){
@@ -116,7 +92,7 @@ function render(bump=-1){
   const width=Math.max(...score.map(Artwork.numberWidth))
   html('#sport',icon(sport)+m.rule.name+icon('down'))
   html('#sound',icon(prefs.sound?'sound':'mute'))
-  $('#sound').title=prefs.sound?'静音':'开启声音'
+  $('#sound').title=prefs.sound?'关闭提示音':'开启提示音'
   $('#sound').setAttribute('aria-label',$('#sound').title)
   $('#sound').setAttribute('aria-pressed',String(prefs.sound))
   for(const [i,s] of ['#a','#b'].entries()){
@@ -167,7 +143,6 @@ function remember(kind){
 }
 function revert(){
   if(m.done || !undo.length)return
-  speaker.stop()
   const paused=R.winner(m)!==null, {kind,snap}=undo.pop()
   const keep={names:m.names,flip:m.flip}
   if(kind==='period') {
@@ -187,8 +162,6 @@ function point(i,n){
   remember('point')
   if(!R.point(m,i,n)){undo.pop();return}
   save();render(i);tone(n<0?380:i?680:820)
-  if(n>0)announce()
-  else speaker.stop()
   if(R.winner(m)!==null){tone(1040,.21,.09);roundOver()}
   else if(m.rule.sport==='badminton' && m.rule.best>1 && R.number(m)===m.rule.best && n===1){
     const s=R.score(m), mid=Math.ceil(m.rule.target/2)
@@ -201,7 +174,6 @@ function record(){
   }
 }
 function restart(rule=m.rule,archive=false){
-  speaker.stop()
   if(archive)record()
   m=R.fresh(rule,m.names);undo=[];closeSheet();save();render();screenLock()
 }
@@ -228,24 +200,17 @@ function games(){
   show('选择运动项目','<div class="grid">'+Object.entries(R.sports).map(([k,r])=>btn('choose',icon(k)+r.name,'opt'+(k===m.rule.sport?' on':''),'data-k="'+k+'"')).join('')+'</div>','sports')
 }
 function settings(){
-  const scores=R.score(m)
   show('计分板设置',
     row('rule','比赛规则',m.rule.name+' · '+(m.rule.target?m.rule.target+' 分':R.timed(m)?m.rule.minutes+' 分钟':'自由设置'))+
-    toggle('voice','语音报分',prefs.sound&&prefs.voice,'每次得分后，按屏幕顺序播报双方比分。')+
-    row('preview','试听当前比分',(m.flip?scores.reverse():scores).join(' 比 ')+' '+icon('sound'))+
-    toggle('beep','比赛提示音',prefs.sound&&prefs.beep)+toggle('autoSwap','换局时自动交换场地',prefs.swap)+
+    toggle('beep','比赛提示音',prefs.sound)+toggle('autoSwap','换局时自动交换场地',prefs.swap)+
     toggle('wake','保持屏幕常亮',prefs.awake,navigator.wakeLock?'比赛结束后自动解除。':'当前环境不支持，请在 iPad 设置中调整自动锁定。',!navigator.wakeLock)+
-    row('help','使用说明与离线状态','v1.1.0'),'settings')
-  $('#sheet [data-act="preview"]').disabled=!$('#voice').checked
+    row('help','使用说明与离线状态',icon('custom')),'settings')
 }
 function help(){
   const ready=navigator.serviceWorker?.controller
   show('使用说明',`<h3>比赛操作</h3><p class="hint">轻点大数字或加号得分，减号扣 1 分。「撤销」可恢复最近的比分和发球权。轻点队名改名，轻点中间的换边键，双方队名和比分会一起换边。</p>
   <p class="hint">轻点「发球」切换发球方，轻点底部局分查看每局比分或进入下一节。非分节比赛首分自动计时，篮球与足球用顶部播放键开始。轻点时间可校正。</p>
   <h3 class="hint">在 iPad 上使用</h3><p class="hint">在 Safari 的共享菜单中选择「添加到主屏幕」。首次从主屏幕联网打开后，在此确认离线状态。</p>
-  <p class="hint">${ready?'离线资源已就绪。':'尚未确认离线缓存，请保持联网。'}${storeOK?'比赛和最近 60 场记录保存在当前浏览器内。清除网站数据会删除记录。':'本地存储不可用，退出后数据可能丢失。'}</p>
-  <h3 class="hint">语音报分</h3>
-  <p class="hint">默认从左到右报分，上下排列时先报上方。轻点顶部喇叭可同时关闭或恢复报分和提示音。听不到声音时，请调高媒体音量、关闭静音，再到设置中试听。</p>
-  <p class="sub hint">报分录音取自 <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noopener noreferrer">Audio-CMN</a>（Chen Wang、Hugo Pierre Lopez，2015）。经剪辑、调速、音量调整和拼接，录音沿用 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> 许可。</p>`)
+  <p class="hint">${ready?'离线资源已就绪。':'尚未确认离线缓存，请保持联网。'}${storeOK?'比赛和最近 60 场记录保存在当前浏览器内。清除网站数据会删除记录。':'本地存储不可用，退出后数据可能丢失。'}</p>`)
 
 }
