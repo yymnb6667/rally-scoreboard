@@ -17,12 +17,20 @@ try {
   }
 } catch {storeOK=false}
 function save() {
-  const data={game:m,records,prefs,undo}
+  // Keep a discarded final score on screen only, even if settings change later.
+  const game=m.discarded?R.fresh(m.rule,m.names):m
+  const data={game,records,prefs,undo}
   try{localStorage.setItem(key,JSON.stringify(data))}
   catch{
     try{localStorage.setItem(key,JSON.stringify({...data,undo:[]}))}
-    catch{if(storeOK) toast('存储空间不足，当前比赛仅在本页保留');storeOK=false}
+    catch{
+      if(storeOK&&active!=='deleteRecord')toast('本机存储不可用，改动仅在本页保留')
+      storeOK=false
+      return false
+    }
   }
+  storeOK=true
+  return true
 }
 function toast(text){
   $('#toast').textContent=text;$('#toast').className='show'
@@ -177,8 +185,14 @@ function restart(rule=m.rule,archive=false){
   if(archive)record()
   m=R.fresh(rule,m.names);undo=[];closeSheet();save();render();screenLock()
 }
-function finish(){
-  R.pause(m);record();m.done=true;undo=[];closeSheet();save();render();screenLock()
+function finish(archive){
+  if(m.done)return
+  R.pause(m)
+  if(archive)record()
+  else m.discarded=true
+  m.done=true;undo=[];closeSheet()
+  if(save()&&!archive)toast('比赛已结束，未保存战绩')
+  render();screenLock()
 }
 function closeSheet(){if(sheet.open)sheet.close();active=''}
 function show(title,body,id='',mandatory=false){
@@ -204,12 +218,13 @@ function settings(){
     row('rule','比赛规则',m.rule.name+' · '+(m.rule.target?m.rule.target+' 分':R.timed(m)?m.rule.minutes+' 分钟':'自由设置'))+
     toggle('beep','比赛提示音',prefs.sound)+toggle('autoSwap','换局时自动交换场地',prefs.swap)+
     toggle('wake','保持屏幕常亮',prefs.awake,navigator.wakeLock?'比赛结束后自动解除。':'当前环境不支持，请在 iPad 设置中调整自动锁定。',!navigator.wakeLock)+
-    row('help','使用说明与离线状态',icon('custom')),'settings')
+    row('help','使用说明与离线状态','v1.2.0'),'settings')
 }
 function help(){
   const ready=navigator.serviceWorker?.controller
   show('使用说明',`<h3>比赛操作</h3><p class="hint">轻点大数字或加号得分，减号扣 1 分。「撤销」可恢复最近的比分和发球权。轻点队名改名，轻点中间的换边键，双方队名和比分会一起换边。</p>
   <p class="hint">轻点「发球」切换发球方，轻点底部局分查看每局比分或进入下一节。非分节比赛首分自动计时，篮球与足球用顶部播放键开始。轻点时间可校正。</p>
+  <h3 class="hint">比赛记录</h3><p class="hint">选择「结束但不保存」后，终场比分只在当前页面显示。重新打开时将从零开始。轻点顶部的比赛记录图标，可分享或删除单场战绩。</p>
   <h3 class="hint">在 iPad 上使用</h3><p class="hint">在 Safari 的共享菜单中选择「添加到主屏幕」。首次从主屏幕联网打开后，在此确认离线状态。</p>
   <p class="hint">${ready?'离线资源已就绪。':'尚未确认离线缓存，请保持联网。'}${storeOK?'比赛和最近 60 场记录保存在当前浏览器内。清除网站数据会删除记录。':'本地存储不可用，退出后数据可能丢失。'}</p>`)
 

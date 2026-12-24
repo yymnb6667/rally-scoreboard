@@ -26,6 +26,7 @@ const Artwork = (() => {
     soccer:'<circle cx="12" cy="12" r="10"/><path d="m12 7 5 4-2 5H9l-2-5zm0 0V2m5 9 4.5-2M7 11 2.5 9M9 16l-3 4m9-4 3 4"/>',
     custom:'<rect x="2" y="5" width="20" height="15" rx="3"/><path d="M7 3v4m10-4v4m-5 1v9M6 12h2m8 0h2"/>',
     trophy:'<path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2c0 5 1.2 7 5 7m11-7h4c0 5-1.2 7-5 7m-5 3v6m-4 0h8"/>',
+    trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>',
     share:'<path d="M5 10H3v11h18V10h-2M12 14V2m-4 4 4-4 4 4"/>'
   }
   const icon = name => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>'

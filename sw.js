@@ -1,5 +1,5 @@
 const prefix='rally-'+new URL(self.registration.scope).pathname+'-'
-const version=prefix+'1.0.0'
+const version=prefix+'1.2.0'
 const files=['./','./index.html','./app.css','./graphics.js','./core.js','./app.js','./controls.js','./app.webmanifest','./apple.png','./icon.png','./rally.png']
 const paths=new Set(files.map(path=>new URL(path,self.registration.scope).pathname))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
